@@ -1,0 +1,11 @@
+# TEMPLATE: Python Dependencies für generischen Service
+# Anpassen für dein Projekt
+
+# Beispiel: FastAPI Service
+# fastapi>=0.115.4
+# uvicorn[standard]>=0.30.6
+
+# Beispiel: Anderer Service
+# requests>=2.31.0
+# pandas>=2.0.0
+

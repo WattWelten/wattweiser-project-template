@@ -1,0 +1,12 @@
+# TEMPLATE: Root Dependencies (für Dashboard)
+# Anpassen für dein Projekt
+
+streamlit>=1.24.0
+plotly>=5.14.0
+pandas>=2.0.0
+requests>=2.31.0
+
+# Optional: Weitere Dependencies
+# numpy>=1.24.0
+# scikit-learn>=1.3.0
+

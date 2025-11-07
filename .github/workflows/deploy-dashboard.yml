@@ -1,0 +1,128 @@
+name: Deploy Dashboard to Railway
+
+# TEMPLATE: Anpassen für dein Projekt
+# - SERVICE_NAME: Name des Railway Services (z.B. "my-dashboard")
+# - DOCKERFILE_PATH: Pfad zum Dockerfile relativ zum Root (z.B. "dash/Dockerfile")
+# - TRIGGER_PATHS: Pfade die den Workflow triggern sollen
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'dash/**'                        # TEMPLATE: Anpassen
+      - 'requirements.txt'
+      - '.github/workflows/deploy-dashboard.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Railway CLI
+        run: |
+          npm install -g @railway/cli
+          railway --version
+
+      - name: Link Project and Deploy Dashboard
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: |
+          set -e
+          export RAILWAY_TOKEN="$RAILWAY_TOKEN"
+          railway --version
+          
+          # Projekt verlinken
+          railway link --project $RAILWAY_PROJECT_ID
+          
+          # Service erstellen falls nicht vorhanden
+          railway service create SERVICE_NAME --detach 2>/dev/null || echo "Service bereits vorhanden"
+          
+          # WICHTIG: Root Directory = / (Repository-Root)
+          # Grund: requirements.txt liegt im Repository-Root
+          railway variables --project $RAILWAY_PROJECT_ID --service SERVICE_NAME \
+            --set "RAILWAY_SERVICE_ROOT=/"
+          
+          # Dockerfile Path relativ zum Root (KEIN führender Slash!)
+          railway variables --project $RAILWAY_PROJECT_ID --service SERVICE_NAME \
+            --set "RAILWAY_DOCKERFILE_PATH=DOCKERFILE_PATH"
+          
+          # Warte auf Variable-Anwendung
+          sleep 10
+          
+          # Deploy
+          railway up --service SERVICE_NAME --detach
+
+      - name: Set Environment Variables for Dashboard
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: |
+          # TEMPLATE: Anpassen für dein Projekt
+          # API URL (Railway URL oder Custom Domain)
+          API_URL="${API_URL:-https://api.example.com}"
+          railway variables --project $RAILWAY_PROJECT_ID --service SERVICE_NAME --set "API_URL=$API_URL"
+          railway variables --project $RAILWAY_PROJECT_ID --service SERVICE_NAME --set "API_TOKEN=your-token"
+          railway variables --project $RAILWAY_PROJECT_ID --service SERVICE_NAME --set "USE_API=true"
+
+      - name: Redeploy Dashboard with Variables
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: |
+          railway redeploy --project $RAILWAY_PROJECT_ID --service SERVICE_NAME
+
+      - name: Wait for Deployment (4 minutes)
+        run: |
+          echo "⏳ Warte 240 Sekunden (4 Minuten) auf Deployment..."
+          sleep 240
+          echo "✅ Wartezeit abgeschlossen. Prüfe Status..."
+
+      - name: Check Deployment Status and Logs
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: |
+          echo "=== 📊 Railway Dashboard Deployment Status ==="
+          railway status || echo "⚠️ Status check failed"
+          echo ""
+          echo "=== 📋 Service Logs (letzte 100 Zeilen) ==="
+          LOGS=$(railway logs --service SERVICE_NAME --lines 100 2>&1 || echo "⚠️ Logs not available yet")
+          echo "$LOGS"
+          echo ""
+          
+          # Prüfe auf Fehler in Logs
+          if echo "$LOGS" | grep -i "error\|failed\|fatal" > /dev/null; then
+            echo "❌ FEHLER IN LOGS ERKANNT!"
+            echo "=== Fehler-Details ==="
+            echo "$LOGS" | grep -i "error\|failed\|fatal" | head -20
+            exit 1
+          fi
+          
+          # Prüfe auf erfolgreichen Start
+          if echo "$LOGS" | grep -i "Starting Dashboard\|Streamlit app\|You can now view" > /dev/null; then
+            echo "✅ Dashboard erfolgreich gestartet!"
+          else
+            echo "⚠️ Dashboard-Start noch nicht erkennbar in Logs"
+          fi
+          
+          echo ""
+          echo "=== 🔍 Dashboard URL Check ==="
+          SERVICE_URL=$(railway domain --service SERVICE_NAME 2>/dev/null || echo "")
+          if [ -n "$SERVICE_URL" ]; then
+            echo "Dashboard URL: $SERVICE_URL"
+            echo "Testing dashboard..."
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$SERVICE_URL" || echo "000")
+            if [ "$HTTP_CODE" = "200" ]; then
+              echo "✅ Dashboard erreichbar (HTTP $HTTP_CODE)"
+            else
+              echo "⚠️ Dashboard nicht erreichbar (HTTP $HTTP_CODE)"
+            fi
+          else
+            echo "⚠️ Dashboard URL konnte nicht abgerufen werden"
+          fi
+

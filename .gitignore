@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+ENV/
+env/
+
+# Projekt-spezifische Artefakte
+*.parquet
+*.log
+*.csv
+# Ausnahmen: Wichtige CSV-Dateien (werden committed)
+# !artifacts/important.csv
+
+# Große Dateien (GitHub 100MB Limit)
+# TEMPLATE: Anpassen für dein Projekt
+# large_file.csv
+# *.xlsx
+
+# Persönliche Dateien (nicht zum Projekt gehörend)
+# TEMPLATE: Anpassen für dein Projekt
+# personal_file.pdf
+
+# Alle Dateien außerhalb des Projektverzeichnisses ignorieren
+# (verhindert, dass Git Dateien aus dem übergeordneten Verzeichnis trackt)
+# WICHTIG: Diese Patterns funktionieren nur, wenn .git im Projektverzeichnis liegt!
+../*
+../**/*
+
+# Temporäre Office-Dateien
+~$*
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+System Volume Information/
+$RECYCLE.BIN/
+
+# Streamlit
+.streamlit/
+
+# Temporäre Dateien
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Railway
+.railway/
+
+# Logs
+*.log
+logs/
+
